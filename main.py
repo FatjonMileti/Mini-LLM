@@ -1,76 +1,98 @@
-import tiktoken
+# import tiktoken
+# from torch.utils.data import Dataset, DataLoader
 import torch
-from torch.utils.data import Dataset, DataLoader
+import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
 
-with open("the-verdict.txt", "r", encoding="utf-8") as f:
-    raw_text = f.read()
 
-class GPTDatasetV1(Dataset):
-    def __init__(self, txt, tokenizer, max_length, stride):
-        self.input_ids = []
-        self.target_ids = []
+# with open("the-verdict.txt", "r", encoding="utf-8") as f:
+#     raw_text = f.read()
 
-        # Tokenize the entire text
-        token_ids = tokenizer.encode(txt, allowed_special={"<|endoftext|>"})
+# class GPTDatasetV1(Dataset):
+#     def __init__(self, txt, tokenizer, max_length, stride):
+#         self.input_ids = []
+#         self.target_ids = []
 
-        # Use a sliding window to chunk the book into overlapping sequences of max_length
-        for i in range(0, len(token_ids) - max_length, stride):
-            input_chunk = token_ids[i:i + max_length]
-            target_chunk = token_ids[i + 1: i + max_length + 1]
-            self.input_ids.append(torch.tensor(input_chunk))
-            self.target_ids.append(torch.tensor(target_chunk))
+#         # Tokenize the entire text
+#         token_ids = tokenizer.encode(txt, allowed_special={"<|endoftext|>"})
 
-    def __len__(self):
-        return len(self.input_ids)
+#         # Use a sliding window to chunk the book into overlapping sequences of max_length
+#         for i in range(0, len(token_ids) - max_length, stride):
+#             input_chunk = token_ids[i:i + max_length]
+#             target_chunk = token_ids[i + 1: i + max_length + 1]
+#             self.input_ids.append(torch.tensor(input_chunk))
+#             self.target_ids.append(torch.tensor(target_chunk))
 
-    def __getitem__(self, idx):
-        return self.input_ids[idx], self.target_ids[idx]
+#     def __len__(self):
+#         return len(self.input_ids)
 
-def create_dataloader_v1(txt, batch_size=4, max_length=256, 
-                         stride=128, shuffle=True, drop_last=True,
-                         num_workers=0):
+#     def __getitem__(self, idx):
+#         return self.input_ids[idx], self.target_ids[idx]
 
-    # Initialize the tokenizer
-    tokenizer = tiktoken.get_encoding("gpt2")
+# def create_dataloader_v1(txt, batch_size=4, max_length=256, 
+#                          stride=128, shuffle=True, drop_last=True,
+#                          num_workers=0):
 
-    # Create dataset
-    dataset = GPTDatasetV1(txt, tokenizer, max_length, stride)
+#     # Initialize the tokenizer
+#     tokenizer = tiktoken.get_encoding("gpt2")
 
-    # Create dataloader
-    dataloader = DataLoader(
-        dataset,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        drop_last=drop_last,
-        num_workers=num_workers
-    )
+#     # Create dataset
+#     dataset = GPTDatasetV1(txt, tokenizer, max_length, stride)
 
-    return dataloader
+#     # Create dataloader
+#     dataloader = DataLoader(
+#         dataset,
+#         batch_size=batch_size,
+#         shuffle=shuffle,
+#         drop_last=drop_last,
+#         num_workers=num_workers
+#     )
 
-dataloader = create_dataloader_v1(
-    raw_text, batch_size=1, max_length=4, stride=1, shuffle=False
+#     return dataloader
+
+# dataloader = create_dataloader_v1(
+#     raw_text, batch_size=1, max_length=4, stride=1, shuffle=False
+# )
+
+
+# vocab_size = 50257
+# output_dim = 256
+
+# token_embedding_layer = torch.nn.Embedding(vocab_size, output_dim)
+
+# max_length = 4
+# dataloader = create_dataloader_v1(
+#     raw_text, batch_size=8, max_length=max_length, stride=max_length, shuffle=False
+# )
+# data_iter = iter(dataloader)
+# inputs, targets = next(data_iter)
+
+# token_embeddings = token_embedding_layer(inputs)
+
+# context_length = max_length
+# pos_embedding_layer = torch.nn.Embedding(context_length, output_dim)
+
+# pos_embeddings = pos_embedding_layer(torch.arange(max_length))
+# print(pos_embeddings.shape)
+
+# input_embeddings = token_embeddings + pos_embeddings
+# print(input_embeddings.shape)
+
+inputs = torch.tensor(
+  [[0.43, 0.15, 0.89], # Your     (x^1)
+   [0.55, 0.87, 0.66], # journey  (x^2)
+   [0.57, 0.85, 0.64], # starts   (x^3)
+   [0.22, 0.58, 0.33], # with     (x^4)
+   [0.77, 0.25, 0.10], # one      (x^5)
+   [0.05, 0.80, 0.55]] # step     (x^6)
 )
 
+# Corresponding words
+words = ['Your', 'journey', 'starts', 'with', 'one', 'step', 'journey-context']
 
-vocab_size = 50257
-output_dim = 256
+attn_scores = inputs @ inputs.T
 
-token_embedding_layer = torch.nn.Embedding(vocab_size, output_dim)
+attn_weights = torch.softmax(attn_scores, dim=-1)
 
-max_length = 4
-dataloader = create_dataloader_v1(
-    raw_text, batch_size=8, max_length=max_length, stride=max_length, shuffle=False
-)
-data_iter = iter(dataloader)
-inputs, targets = next(data_iter)
-
-token_embeddings = token_embedding_layer(inputs)
-
-context_length = max_length
-pos_embedding_layer = torch.nn.Embedding(context_length, output_dim)
-
-pos_embeddings = pos_embedding_layer(torch.arange(max_length))
-print(pos_embeddings.shape)
-
-input_embeddings = token_embeddings + pos_embeddings
-print(input_embeddings.shape)
+all_context_vecs = attn_weights @ inputs
+print(all_context_vecs)
